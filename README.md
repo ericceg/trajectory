@@ -1,210 +1,20 @@
-# Trajectory2
-
-Trajectory2 is a local-first activity analyzer with heart-rate drift and aerobic
-decoupling metrics, derived from the work of Johnston et al., alongside the original
-Trajectory features.
-
-Activity-detail metrics follow the selected chart range, including pause handling,
-heart-rate zones, and missing-data checks. See the [developer guide](docs/DEVELOPER_GUIDE.md)
-for metric definitions, data-coverage rules, architecture, and extension points.
-
-## Build and install Trajectory2
-
-These instructions build **this repository**, including heart-rate drift and aerobic
-decoupling. The original Trajectory downloads and documentation are retained in the
-second section below. The packaged application is still named **Trajectory**, version
-`0.1.5`, with identifier `com.trajectory.desktop`; it uses the same local settings and
-database locations as the original app.
-
-Build on the operating system you intend to use. The workflows in this repository
-cover macOS on Apple Silicon and Intel, Windows x64, and Linux x64. They create separate
-native builds, not one installer that runs on every platform.
-
-### 1. Get the source and Node.js
-
-Install [Git](https://git-scm.com/downloads) and [Node.js](https://nodejs.org/en/download)
-with npm. Use the latest **Node.js 22** release, at least **22.12.0**. This is the Node
-line selected by `.nvmrc` and CI; older Node 22 releases do not satisfy the locked
-[Vite 7 requirement](https://v7.vite.dev/guide/#scaffolding-your-first-vite-project).
-The package allows newer Node versions, but CI uses Node 22.
-
-Download this repository's source ZIP from **Code → Download ZIP**, extract it,
-and open a terminal in the extracted folder. To use Git, copy the repository's HTTPS
-clone URL from the **Code** menu, run `git clone` with that URL, and enter the cloned
-folder. If you already have the source folder, use it directly.
-
-Run the remaining commands from the folder containing `package.json`.
-
-### 2. Install your platform's build prerequisites
-
-**macOS (Apple Silicon or Intel)**
-
-Install Apple's Command Line Tools and complete the installer before continuing:
-
-```sh
-xcode-select --install
-```
-
-If they are already installed, `xcode-select -p` should print their location. A full
-Xcode installation also works; Command Line Tools are sufficient for this desktop app.
-Install [Rust through rustup](https://www.rust-lang.org/tools/install):
-
-```sh
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-. "$HOME/.cargo/env"
-rustup update stable
-```
-
-The app's deployment target is macOS **12.0 or newer**. The default build uses your
-Mac's architecture. No Homebrew packages or Apple Developer account are needed for
-the default local build; the macOS configuration uses ad-hoc signing.
-
-DMG creation normally asks permission for your terminal to control Finder. Allow
-that request, or use `CI=true npm run tauri -- build -- --locked` for the build in
-step 3 to skip the cosmetic Finder layout. This still produces the `.app` and `.dmg`.
-
-**Windows (Windows 10/11, x64)**
-
-1. Install [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
-   Select **Desktop development with C++**, including the MSVC x64/x86 compiler tools
-   and a Windows 10 or 11 SDK.
-2. Install the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section)
-   if it is not already present.
-3. Install [rustup for Windows](https://www.rust-lang.org/tools/install), using the
-   **MSVC** host toolchain (`x86_64-pc-windows-msvc`). Open a new PowerShell terminal
-   after installation, return to the source folder, and run:
-
-   ```powershell
-   rustup set default-host x86_64-pc-windows-msvc
-   rustup default stable-msvc
-   rustup update stable
-   ```
-
-4. The default build creates both NSIS (`.exe`) and WiX (`.msi`) installers. MSI
-   packaging needs the Windows **VBScript** optional feature enabled. See
-   [Tauri's Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows).
-   To build only an NSIS installer, use
-   `npm run tauri -- build --bundles nsis -- --locked` in step 3.
-
-Use native Windows tools for these commands. A Linux/WSL build produces Linux
-artifacts. Tauri downloads its NSIS/WiX packaging tools as needed; a global Tauri CLI
-or a separate manual installation of those packagers is not required.
-If PowerShell blocks `npm.ps1`, use `npm.cmd` in place of `npm` in the commands below,
-or run them in Command Prompt.
-
-**Linux (desktop, x64)**
-
-Ubuntu **22.04 or newer** and Debian **12 or newer** have the required WebKitGTK 4.1
-packages. From this source folder, run the same dependency installer used by CI:
-
-```sh
-bash scripts/install-tauri-linux-deps.sh
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-. "$HOME/.cargo/env"
-rustup update stable
-export APPIMAGE_EXTRACT_AND_RUN=1
-```
-
-The helper installs the C/C++ toolchain, `pkg-config`, GTK 3, WebKitGTK **4.1**,
-Tauri's native library prerequisites, and the download/image/packaging tools.
-It uses `sudo` unless run as root. `APPIMAGE_EXTRACT_AND_RUN=1` lets the AppImage
-packaging tools run without requiring a FUSE mount on the build machine.
-
-On other distributions, install the corresponding packages from
-[Tauri's Linux prerequisites](https://v2.tauri.app/start/prerequisites/#linux), plus
-`pkg-config` and `patchelf`. The apt helper is only for Ubuntu/Debian. Run development
-builds in a graphical desktop session. For distributable Linux bundles, CI uses
-Ubuntu 22.04: building on a newer distribution can require newer system libraries
-on the receiving machine. See [Tauri's AppImage guidance](https://v2.tauri.app/distribute/appimage/).
-
-### 3. Install dependencies, check, and build
-
-On every platform, use these commands from the source root (PowerShell on Windows;
-a terminal shell on macOS/Linux):
-
-```sh
-node --version
-npm --version
-rustc --version
-cargo --version
-npm ci
-npm run check
-npm run tauri -- build -- --locked
-```
-
-Use a current stable Rust toolchain, **1.88 or newer**: the locked `time` dependency
-requires Rust 1.88. `rust-toolchain.toml` selects stable and includes `rustfmt` for the
-checks. Restart the terminal if `cargo` or `node` is not found after installation.
-
-`npm ci` installs the versions in `package-lock.json`, including the local Tauri CLI.
-The final `-- --locked` passes `--locked` to Cargo so the build uses `src-tauri/Cargo.lock`.
-The first build needs internet access to download npm packages, Rust crates, and
-packaging tools. Keep both lockfiles; do not regenerate them just to install the app.
-
-`npm run check` verifies app/lockfile version alignment, TypeScript, the frontend
-regression tests, Rust compilation/tests, and Rust formatting. Tauri then builds
-the frontend and Rust application and packages the native installers. **`npm run build`
-alone only builds the frontend** and does not produce a desktop app.
-
-The HR-drift feature adds no extra installation steps: its calculations are in this
-repository's Rust/TypeScript source. SQLite is compiled into the app through
-`rusqlite`'s `bundled` feature. No Python, FIT SDK, database server, API keys, or `.env`
-file are needed. Icons and country data are supplied by the repository/dependencies;
-map basemaps fetch external tiles at runtime.
-
-### 4. Install the resulting app
-
-Default outputs, relative to the source root:
-
-| Build platform | Generated files | Installation |
-| --- | --- | --- |
-| macOS | `src-tauri/target/release/bundle/macos/Trajectory.app` and `src-tauri/target/release/bundle/dmg/*.dmg` | Open the DMG and drag Trajectory to Applications, or copy the `.app` there. |
-| Windows | `src-tauri/target/release/bundle/nsis/*-setup.exe` and `src-tauri/target/release/bundle/msi/*.msi` | Run either installer. WebView2 may be downloaded if missing. |
-| Linux | `src-tauri/target/release/bundle/deb/*.deb` and `src-tauri/target/release/bundle/appimage/*.AppImage` | Install the `.deb` with apt, or make the AppImage executable and run it. |
-
-For Linux, choose one of:
-
-```sh
-sudo apt install ./src-tauri/target/release/bundle/deb/*.deb
-```
-
-```sh
-chmod +x src-tauri/target/release/bundle/appimage/*.AppImage
-./src-tauri/target/release/bundle/appimage/*.AppImage
-```
-
-If an AppImage cannot mount through FUSE, run it with
-[`--appimage-extract-and-run`](https://docs.appimage.org/user-guide/troubleshooting/fuse.html#extract-and-run-type-2-appimages).
-Linux builds need a graphical session and compatible system libraries even when
-packaged as an AppImage. Node and Rust are build tools; end users do not need them
-to run an installed app.
-
-The default macOS bundles are ad-hoc signed, not notarized; Windows installers are
-unsigned. For a macOS build you trust that Gatekeeper blocks, use Apple's
-[Open Anyway procedure](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
-
-For development, run `npm run tauri -- dev` after installing the prerequisites and
-running `npm ci`. The standalone Vite browser preview cannot provide Tauri's native
-file/database commands. See the [Trajectory2 developer guide](docs/DEVELOPER_GUIDE.md)
-for build overrides, troubleshooting, and the preview/release workflows.
-
 # Trajectory
+
+This source tree includes **Route Tools with Alpine hiking and Map Storage**. See the [user guide](docs/ROUTE_TOOLS.md) and the [verification report](INTEGRATION_REPORT.md). The [upstream project](https://trajectory.fitness/) distributes its own builds.
 
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)
 [![Framework](https://img.shields.io/badge/framework-Tauri%20v2-yellow)](https://tauri.app/)
 [![Backend](https://img.shields.io/badge/backend-Rust-orange)](https://www.rust-lang.org/)
 [![Frontend](https://img.shields.io/badge/frontend-React%20%2B%20TypeScript-3178c6)](https://reactjs.org/)
-[![Version](https://img.shields.io/badge/version-v0.1.5-green)](https://github.com/ericceg/trajectory/releases/latest)
+[![Version](https://img.shields.io/badge/version-v0.1.6-green)](https://github.com/ericceg/trajectory/releases/latest)
+[![Website: https://trajectory.fitness](https://img.shields.io/badge/website-https%3A%2F%2Ftrajectory.fitness-blue)](https://trajectory.fitness)
 
 
 **Powerful local-first workout analyzer that keeps your data private.**
 A local-first desktop app for exploring `.tcx`/`.fit` activities with dashboard, maps, streaks and custom analytics.
 No cloud sync, no account, no server. Just you and your training data.
 
-
-Originally created by [Eric Ceglie](https://github.com/ericceg/trajectory).
-The motivation and personal workflow below are the original author's account.
 
 ## Why I Built This
 
@@ -217,35 +27,39 @@ There is no single reason for why I built Trajectory, but rather a combination o
 
 
 
-## Installation (IMPORTANT: THE INSTRUCTIONS HERE ARE ONLY FOR THE ORIGINAL VERSION (WITHOUT HR DRIFT). YOU WILL NEED TO DOWNLOAD AND COMPILE TRAJECTORY2 YOURSELF.)
+## Installation
 
-1. Open the original project's [latest release](https://github.com/ericceg/trajectory/releases/latest). For the source in this repository, follow [Developer Setup](#developer-setup-build-from-source).
-2. Download the `.dmg` for macOS, `.exe` or `.msi` for Windows, or `.deb` or `.AppImage` for Linux.
-3. Install and launch the app.
+The local Apple Silicon release includes `Trajectory-Route-Tools-Alpine-arm64.dmg`. The source ZIP excludes binaries. To compile it, follow [Developer Setup](#developer-setup-build-from-source). The internal version remains `0.1.6`, matching the integrated build.
 
-Current builds support Apple Silicon on macOS and 64-bit systems on Windows and Linux.
-
-Notes:
-- Release builds are not yet production-signed, so your operating system may show a security warning on first launch.
-- If macOS reports that Trajectory is damaged or corrupted, remove the quarantine flag after installation:
-
-  ```bash
-  sudo xattr -dr com.apple.quarantine /Applications/Trajectory.app
-  ```
-
-- On macOS, if you still cannot open the app, follow the instructions on [Apple's support site](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
-
-
+The app shares the upstream identifier and local profile. Keep a backup of your app and data when switching versions. The local build is ad-hoc signed and lacks Apple notarization. macOS may block opening it. See [Apple's launch guidance](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
 
 ## Usage
 
 1. Launch Trajectory.
 2. Select your activity folder containing `.tcx` and/or `.fit` files.
 3. Start in **Dashboard** for a quick overview of training load and history.
-4. Use **Activities** to filter, sort, and inspect individual workouts. Select or zoom a chart range to see segment metrics; **Show Full Workout** restores the activity totals.
+4. Use **Activities** to filter, sort, and inspect individual workouts. Select a chart range to see segment metrics; **Show Full Workout** restores the activity totals.
 5. Open **Heatmap** to spot route patterns across all GPS sessions.
 6. Use **Advanced Analytics** to define custom metrics, streaks, and charts. See [Advanced Analytics](#advanced-analytics) for more details and examples.
-7. Open **Settings** to customize appearance, configure heart-rate zones, and run rescans.
+7. Open **[Route Tools](docs/ROUTE_TOOLS.md)** to draw and save coverage, choose a hiking grade, follow paths offline, and convert GPX or FIT files. Export a draft before quitting. **Settings → Map Storage** can move offline data to another drive or use a folder containing existing Trajectory maps.
+8. Open **Settings** to customize appearance, configure heart-rate zones, and run rescans.
+
+
+## Heart Rate Drift and Aerobic Decoupling
+
+Activity details show **Heart Rate Drift** and **Pace–HR decoupling** for the full workout or a selected chart range.
+Both compare time-weighted averages in two equal halves of active time, excluding recorded pauses:
+
+- **Heart Rate Drift:** the percentage increase in average HR. For example, 140 → 150 bpm gives **+7.1%**. During steady exercise, rising HR can indicate increasing cardiovascular strain.
+- **Pace–HR decoupling:** the percentage decline in average speed / average HR. Positive values mean less speed per heartbeat; negative values mean improved efficiency. It also detects slowing down at constant HR. At constant speed, the example above gives **+6.7%**: the percentages are not interchangeable.
+
+**How to use them:** select a steady aerobic section longer than 20 minutes, excluding warm-up and cool-down, and compare similar sessions over time. Lower decoupling can suggest better endurance at that workload. Roughly 5% is a [common coaching benchmark](https://help.trainingpeaks.com/hc/en-us/articles/204071724-Aerobic-Decoupling-Pw-Hr-and-Pa-HR-and-Efficiency-Factor-EF), not an automatic aerobic-threshold test.
+
+**Interpretation:** heat, terrain, and changing pace can affect the result. Trajectory uses speed without adjusting for hills or using cycling power. For a structured field-test protocol, see [Scott Johnston's guide to aerobic assessment](https://evokeendurance.com/resources/our-latest-thinking-on-aerobic-assessment-for-the-mountain-athlete/), which explains both constant-speed HR drift and outdoor pace–HR analysis.
+
+**Availability:** at least one minute of active time and valid HR for 80% of each half; decoupling requires paired positive speed and HR for 80% of each half. Insufficient coverage shows **Unavailable**. Selecting a range also updates workout metrics and HR zones.
+
+Thanks to Will ([@bitloop-dev](https://github.com/bitloop-dev)) and [@farrrunnner](https://github.com/farrrunnner) for adding these metrics and fixing various other bugs.
 
 
 ## Recommended Workflow for Apple Ecosystem Users
@@ -383,7 +197,6 @@ respects the selected time range.
 
 All the following examples can be imported using the file
 file [`assets/trajectory-advanced-analytics-examples.json`](assets/trajectory-advanced-analytics-examples.json).
-It contains example definitions, with synthetic IDs and dates, rather than recorded activity data.
 
 1. Let's start with my favorite metric **aerobic time fraction**. 
 It measures the fraction of time spent in aerobic heart rate zones during workouts.
@@ -405,7 +218,9 @@ can be useful to convince your loved ones that your hobby is not that dangerous 
 - Your activity files stay local
 - Data is processed on-device
 - No account or telemetry backend required
-- Map basemaps are fetched from OpenStreetMap/CARTO at runtime
+- Online map styles request OpenStreetMap tiles at runtime. Route Maker can instead draw cached roads and trails locally.
+- Submitting a place name sends the search to Nominatim. Downloading routing data sends the selected area to Overpass.
+- Coordinate searches, imported routing data, route calculations and file conversion work locally. See [Route Tools](docs/ROUTE_TOOLS.md) for export privacy options.
 
 ## Platform Support
 
@@ -413,13 +228,19 @@ can be useful to convince your loved ones that your hobby is not that dangerous 
 - Windows 64-bit (`x64`)
 - Linux 64-bit (`amd64`)
 
+## Contributing
+
+Any feedback and contributions are very welcome! Bug reports, ideas, documentation improvements, and code changes all help. Feel free to [open an issue](https://github.com/ericceg/trajectory/issues) or [submit a pull request](https://github.com/ericceg/trajectory/pulls).
+
+Thank you to Will ([@bitloop-dev](https://github.com/bitloop-dev)) and [@farrrunnner](https://github.com/farrrunnner) for their contributions and for helping make Trajectory better.
+
 ## Developer Setup (Build From Source)
 
 This section is for contributors and developers.
 
 ### Prerequisites
 
-- Node.js 22+
+- Node.js 22.12+
 - Rust stable
 
 ### Run in development
