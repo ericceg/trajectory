@@ -1,4 +1,5 @@
 export interface Settings {
+  mapStoragePath?: string | null;
   importFolderPath: string | null;
   scanRecursive: boolean;
   lastScanTimestamp: string | null;

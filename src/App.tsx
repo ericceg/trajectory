@@ -26,6 +26,7 @@ const AdvancedAnalyticsPage = lazy(async () => ({
 const ActivityDetailPage = lazy(async () => ({
   default: (await import('@/pages/ActivityDetailPage')).ActivityDetailPage
 }));
+const RouteToolsPage = lazy(() => import('@/pages/RouteToolsPage'));
 const SettingsPage = lazy(async () => ({
   default: (await import('@/pages/SettingsPage')).SettingsPage
 }));
@@ -55,6 +56,11 @@ function NavigationMemoryTracker() {
 
     if (pathname === '/heatmap') {
       setLastSectionRoute('heatmap', pathname);
+      return;
+    }
+
+    if (pathname === '/route-tools') {
+      setLastSectionRoute('routeTools', pathname);
       return;
     }
 
@@ -89,6 +95,7 @@ function AppLayout() {
             <Route path="/heatmap" element={<HeatmapPage />} />
             <Route path="/analytics" element={<AdvancedAnalyticsPage />} />
             <Route path="/activities/:id" element={<ActivityDetailPage />} />
+            <Route path="/route-tools" element={<RouteToolsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

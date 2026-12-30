@@ -2,13 +2,14 @@ import { Link, useLocation } from 'react-router-dom';
 
 import { useUiStateStore } from '@/store/useUiStateStore';
 
-type NavSection = 'dashboard' | 'activities' | 'heatmap' | 'analytics' | 'settings';
+type NavSection = 'dashboard' | 'activities' | 'heatmap' | 'analytics' | 'routeTools' | 'settings';
 
 const navItems: Array<{ section: NavSection; defaultPath: string; label: string }> = [
   { section: 'dashboard', defaultPath: '/', label: 'Dashboard' },
   { section: 'activities', defaultPath: '/activities', label: 'Activities' },
   { section: 'heatmap', defaultPath: '/heatmap', label: 'Heatmap' },
   { section: 'analytics', defaultPath: '/analytics', label: 'Advanced Analytics' },
+  { section: 'routeTools', defaultPath: '/route-tools', label: 'Route Tools' },
   { section: 'settings', defaultPath: '/settings', label: 'Settings' }
 ];
 
@@ -19,6 +20,10 @@ function sectionForPath(pathname: string): NavSection | null {
 
   if (pathname === '/heatmap') {
     return 'heatmap';
+  }
+
+  if (pathname === '/route-tools') {
+    return 'routeTools';
   }
 
   if (pathname === '/settings') {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
 
+import { MapStorage } from '@/routes/MapStorage';
 import { ScanStatusCard } from '@/components/ScanStatusCard';
 import { ACCENT_THEME_OPTIONS, DEFAULT_ACCENT_THEME_ID } from '@/lib/theme';
 import { useAppStore } from '@/store/useAppStore';
@@ -130,7 +131,7 @@ export function SettingsPage() {
             ? 'Import Configuration'
             : activeTab === 'appearance'
               ? 'Appearance'
-              : 'Athlete Metrics'}
+              : activeTab === 'maps' ? 'Map Storage' : 'Athlete Metrics'}
         </h2>
       </header>
 
@@ -169,12 +170,21 @@ export function SettingsPage() {
           >
             Athlete Metrics
           </button>
+          <button
+            type="button"
+            onClick={() => setSettingsActiveTab('maps')}
+            className={activeTab === 'maps'
+              ? 'rounded-md bg-accent px-4 py-2 text-sm font-medium text-white'
+              : 'rounded-md px-4 py-2 text-sm font-medium text-muted transition-colors hover:bg-bg hover:text-foreground'}
+          >
+            Map Storage
+          </button>
         </div>
       </section>
 
       {error ? <p className="rounded-lg bg-accent/20 p-3 text-sm text-accent">{error}</p> : null}
 
-      {activeTab === 'import' ? (
+      {activeTab === 'maps' ? <MapStorage /> : activeTab === 'import' ? (
         <>
           <section className="rounded-xl border border-border bg-panel p-5">
             <h3 className="text-lg font-semibold text-foreground">Import Folder</h3>

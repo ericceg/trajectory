@@ -4,11 +4,11 @@ import { persist } from 'zustand/middleware';
 
 import type { HeatmapViewMode } from '@/types';
 
-type SettingsTab = 'import' | 'appearance' | 'athlete';
+type SettingsTab = 'import' | 'appearance' | 'athlete' | 'maps';
 type DashboardMode = 'year' | 'month';
 type DashboardBarMetric = 'durationHours' | 'distanceKm' | 'activities';
 type HeatmapTimeSpan = 'all' | '30d' | '90d' | '365d' | 'custom';
-type NavSection = 'dashboard' | 'activities' | 'heatmap' | 'analytics' | 'settings';
+type NavSection = 'dashboard' | 'activities' | 'heatmap' | 'analytics' | 'routeTools' | 'settings';
 type AnalyticsTab = 'configure' | 'view';
 
 interface UiState {
@@ -29,6 +29,8 @@ interface UiState {
   heatmapSportType: string;
   heatmapReducedMapComplexity: boolean;
   heatmapViewMode: HeatmapViewMode;
+  routeTab: 'maker' | 'converter';
+  setRouteTab: (tab: 'maker' | 'converter') => void;
   analyticsActiveTab: AnalyticsTab;
   setSettingsActiveTab: (tab: SettingsTab) => void;
   setDashboardMode: (mode: DashboardMode) => void;
@@ -69,6 +71,7 @@ export const useUiStateStore = create<UiState>()(
         activities: '/activities',
         heatmap: '/heatmap',
         analytics: '/analytics',
+        routeTools: '/route-tools',
         settings: '/settings'
       },
       heatmapTimeSpan: 'all',
@@ -78,6 +81,8 @@ export const useUiStateStore = create<UiState>()(
       heatmapSportType: '',
       heatmapReducedMapComplexity: false,
       heatmapViewMode: 'routes',
+      routeTab: 'maker',
+      setRouteTab: (routeTab) => set({ routeTab }),
       analyticsActiveTab: 'view',
       setSettingsActiveTab: (tab) => set({ settingsActiveTab: tab }),
       setDashboardMode: (mode) => set({ dashboardMode: mode }),
@@ -125,6 +130,7 @@ export const useUiStateStore = create<UiState>()(
         heatmapSportType: state.heatmapSportType,
         heatmapReducedMapComplexity: state.heatmapReducedMapComplexity,
         heatmapViewMode: state.heatmapViewMode,
+        routeTab: state.routeTab,
         analyticsActiveTab: state.analyticsActiveTab
       })
     }

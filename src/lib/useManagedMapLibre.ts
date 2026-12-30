@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
+import '@/lib/mapWorker';
 
 import { getMapStyle } from '@/lib/mapStyles';
 
 type UseManagedMapLibreOptions = {
   reducedComplexity: boolean;
+  localOnly?: boolean;
   initialCenter: [number, number];
   initialZoom: number;
 };
@@ -16,6 +18,7 @@ type MapViewState = {
 
 export function useManagedMapLibre({
   reducedComplexity,
+  localOnly = false,
   initialCenter,
   initialZoom
 }: UseManagedMapLibreOptions) {
@@ -33,7 +36,11 @@ export function useManagedMapLibre({
 
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: getMapStyle(reducedComplexity),
+      style: localOnly ? {
+        version: 8,
+        sources: {},
+        layers: [{ id: 'paper', type: 'background', paint: { 'background-color': '#eef1ed' } }]
+      } : getMapStyle(reducedComplexity),
       center: viewRef.current.center,
       zoom: viewRef.current.zoom,
       pitchWithRotate: false,
@@ -55,7 +62,7 @@ export function useManagedMapLibre({
       map.remove();
       mapRef.current = null;
     };
-  }, [initialCenter, initialZoom, reducedComplexity]);
+  }, [initialCenter, initialZoom, reducedComplexity, localOnly]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -72,7 +79,7 @@ export function useManagedMapLibre({
     return () => {
       observer.disconnect();
     };
-  }, [reducedComplexity]);
+  }, [reducedComplexity, localOnly]);
 
   return { containerRef, mapRef };
 }
