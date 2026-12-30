@@ -1,6 +1,6 @@
 [package]
 name = "trajectory"
-version = "0.1.5"
+version = "0.1.6"
 description = "Trajectory local TCX activity analysis desktop app"
 authors = ["Trajectory"]
 edition = "2021"
@@ -14,6 +14,7 @@ anyhow = "1"
 chrono = { version = "0.4", features = ["serde"] }
 country-boundaries = "1.2.0"
 fitparser = "0.9"
+fs2 = "0.4.3"
 isocountry = "0.3.2"
 quick-xml = "0.37"
 rusqlite = { version = "0.32", features = ["bundled", "chrono"] }
@@ -21,5 +22,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
+tempfile = "3"
 thiserror = "1"
+ureq = "3"
 walkdir = "2"

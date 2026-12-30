@@ -4,6 +4,12 @@ use std::collections::HashMap;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub map_storage_path: Option<String>,
+    #[serde(flatten)]
+    pub additional_settings: std::collections::BTreeMap<String, serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub map_storage_identity: Option<String>,
     pub import_folder_path: Option<String>,
     pub scan_recursive: bool,
     pub last_scan_timestamp: Option<String>,
@@ -18,6 +24,9 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            map_storage_path: None,
+            additional_settings: Default::default(),
+            map_storage_identity: None,
             import_folder_path: None,
             scan_recursive: true,
             last_scan_timestamp: None,

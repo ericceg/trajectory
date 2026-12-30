@@ -6,6 +6,7 @@ mod db;
 mod decoupling;
 mod models;
 mod parser;
+mod routes;
 mod scanner;
 mod settings;
 
@@ -101,18 +102,14 @@ fn load_app_settings(state: &AppState) -> Result<Settings, String> {
     settings::load_settings(&state.settings_path).map_err(|err| err.to_string())
 }
 
-fn save_app_settings(state: &AppState, settings_value: &Settings) -> Result<(), String> {
-    settings::save_settings(&state.settings_path, settings_value).map_err(|err| err.to_string())
-}
-
 fn update_app_settings(
     state: &AppState,
     update: impl FnOnce(&mut Settings) -> Result<(), String>,
 ) -> Result<Settings, String> {
-    let mut settings = load_app_settings(state)?;
-    update(&mut settings)?;
-    save_app_settings(state, &settings)?;
-    Ok(settings)
+    settings::update(&state.settings_path, |settings| {
+        update(settings).map_err(anyhow::Error::msg)
+    })
+    .map_err(|e| format!("{e:#}"))
 }
 
 #[tauri::command]
@@ -379,6 +376,10 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let state = init_state(app.handle())?;
+            app.manage(routes::Library::new(
+                app.path().app_local_data_dir()?,
+                state.settings_path.clone(),
+            )?);
             app.manage(state);
             Ok(())
         })
@@ -399,7 +400,22 @@ fn main() {
             get_heatmap_data,
             get_country_activity_data,
             run_advanced_analytics,
-            export_analytics_json
+            export_analytics_json,
+            routes::route_import,
+            routes::route_edit,
+            routes::route_release,
+            routes::route_prepare,
+            routes::route_save,
+            routes::map_storage_status,
+            routes::map_storage_preview,
+            routes::map_storage_change,
+            routes::map_storage_cancel,
+            routes::map_storage_open,
+            routes::route_regions,
+            routes::route_overlay,
+            routes::route_area,
+            routes::route_remove_regions,
+            routes::route_search
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

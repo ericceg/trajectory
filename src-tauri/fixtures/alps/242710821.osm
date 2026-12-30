@@ -1,0 +1,39 @@
+<?xml version='1.0' encoding='utf-8'?>
+<osm version="0.6" attribution="© OpenStreetMap contributors" license="https://www.openstreetmap.org/copyright">
+  <meta osm_base="2026-12-30T00:39:20Z" />
+  <node id="371422383" lat="45.8955433" lon="6.8215849" />
+  <node id="2501654878" lat="45.8955526" lon="6.8214220" />
+  <node id="2501654886" lat="45.8955969" lon="6.8212156" />
+  <node id="2501654890" lat="45.8956293" lon="6.8210139" />
+  <node id="2501654895" lat="45.8956638" lon="6.8208028" />
+  <node id="2501654898" lat="45.8956692" lon="6.8206430" />
+  <node id="2501654896" lat="45.8956682" lon="6.8203916" />
+  <node id="2501654897" lat="45.8956692" lon="6.8201060" />
+  <node id="2501654899" lat="45.8956703" lon="6.8198810" />
+  <node id="2501654892" lat="45.8956347" lon="6.8194309" />
+  <node id="2501654885" lat="45.8955882" lon="6.8191128" />
+  <node id="2501654881" lat="45.8955728" lon="6.8190277" />
+  <way id="242710821">
+    <nd ref="371422383" />
+    <nd ref="2501654878" />
+    <nd ref="2501654886" />
+    <nd ref="2501654890" />
+    <nd ref="2501654895" />
+    <nd ref="2501654898" />
+    <nd ref="2501654896" />
+    <nd ref="2501654897" />
+    <nd ref="2501654899" />
+    <nd ref="2501654892" />
+    <nd ref="2501654885" />
+    <nd ref="2501654881" />
+    <tag k="access" v="yes" />
+    <tag k="foot" v="yes" />
+    <tag k="highway" v="path" />
+    <tag k="motor_vehicle" v="no" />
+    <tag k="name" v="Chemin sous le Bois" />
+    <tag k="sac_scale" v="hiking" />
+    <tag k="source" v="survey" />
+    <tag k="surface" v="ground" />
+    <tag k="trail_visibility" v="excellent" />
+  </way>
+</osm>

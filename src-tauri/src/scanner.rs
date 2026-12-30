@@ -74,7 +74,20 @@ pub fn scan_import_folder(
     settings_path: &Path,
     full_rescan: bool,
 ) -> Result<ScanDoneEvent> {
-    let mut settings = settings::load_settings(settings_path)?;
+    let done = scan_with_progress(db_path, settings_path, full_rescan, |progress| {
+        app.emit("scan:progress", progress).ok();
+    })?;
+    app.emit("scan:done", done.clone()).ok();
+    Ok(done)
+}
+
+pub(crate) fn scan_with_progress(
+    db_path: &Path,
+    settings_path: &Path,
+    full_rescan: bool,
+    mut progress: impl FnMut(ScanProgressEvent),
+) -> Result<ScanDoneEvent> {
+    let settings = settings::load_settings(settings_path)?;
 
     let import_folder = settings
         .import_folder_path
@@ -130,15 +143,11 @@ pub fn scan_import_folder(
                     "{}: metadata error ({err})",
                     canonical_path.display()
                 ));
-                app.emit(
-                    "scan:progress",
-                    ScanProgressEvent {
-                        parsed: index + 1,
-                        total,
-                        current_file: source_path,
-                    },
-                )
-                .ok();
+                progress(ScanProgressEvent {
+                    parsed: index + 1,
+                    total,
+                    current_file: source_path,
+                });
                 continue;
             }
         };
@@ -162,15 +171,11 @@ pub fn scan_import_folder(
 
         if unchanged && !full_rescan {
             skipped += 1;
-            app.emit(
-                "scan:progress",
-                ScanProgressEvent {
-                    parsed: index + 1,
-                    total,
-                    current_file: source_path.clone(),
-                },
-            )
-            .ok();
+            progress(ScanProgressEvent {
+                parsed: index + 1,
+                total,
+                current_file: source_path.clone(),
+            });
             continue;
         }
 
@@ -180,7 +185,10 @@ pub fn scan_import_folder(
             Ok(UpsertResult::Added) => added += 1,
             Ok(UpsertResult::Updated) => updated += 1,
             Err(err) => {
-                if parser::is_no_trackpoints_error(&err) {
+                if parser::is_course_error(&err) {
+                    db::delete_activity_by_source_path(&conn, &source_path)?;
+                    skipped += 1;
+                } else if parser::is_no_trackpoints_error(&err) {
                     skipped += 1;
                 } else {
                     errors.push(format!("{}: {}", canonical_path.display(), err));
@@ -188,28 +196,24 @@ pub fn scan_import_folder(
             }
         }
 
-        app.emit(
-            "scan:progress",
-            ScanProgressEvent {
-                parsed: index + 1,
-                total,
-                current_file: source_path.clone(),
-            },
-        )
-        .ok();
+        progress(ScanProgressEvent {
+            parsed: index + 1,
+            total,
+            current_file: source_path.clone(),
+        });
     }
 
-    settings.last_scan_timestamp = Some(Utc::now().to_rfc3339());
-    settings::save_settings(settings_path, &settings)?;
+    settings::update(settings_path, |latest| {
+        if latest.import_folder_path == settings.import_folder_path {
+            latest.last_scan_timestamp = Some(Utc::now().to_rfc3339());
+        }
+        Ok(())
+    })?;
 
-    let done = ScanDoneEvent {
+    Ok(ScanDoneEvent {
         added,
         updated,
         skipped,
         errors,
-    };
-
-    app.emit("scan:done", done.clone()).ok();
-
-    Ok(done)
+    })
 }

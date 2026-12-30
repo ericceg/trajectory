@@ -1,4 +1,6 @@
-use std::{fs, path::Path};
+use std::{fs, io::Write, path::Path, sync::Mutex};
+
+static SETTINGS_WRITE: Mutex<()> = Mutex::new(());
 
 use anyhow::{Context, Result};
 
@@ -16,14 +18,32 @@ pub fn load_settings(path: &Path) -> Result<Settings> {
     Ok(settings)
 }
 
+// Serialize read-modify-write transactions, including the scanner finishing
+// while a preference changes. Never truncate the last working configuration.
+pub fn update(path: &Path, edit: impl FnOnce(&mut Settings) -> Result<()>) -> Result<Settings> {
+    let _lock = SETTINGS_WRITE.lock().unwrap();
+    let mut value = load_settings(path)?;
+    edit(&mut value)?;
+    replace(path, &value)?;
+    Ok(value)
+}
+
 pub fn save_settings(path: &Path, settings: &Settings) -> Result<()> {
+    let _lock = SETTINGS_WRITE.lock().unwrap();
+    replace(path, settings)
+}
+
+fn replace(path: &Path, settings: &Settings) -> Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)
             .with_context(|| format!("failed creating settings directory {}", parent.display()))?;
     }
 
-    let text = serde_json::to_string_pretty(settings)?;
-    fs::write(path, text)
-        .with_context(|| format!("failed writing settings file {}", path.display()))?;
+    let mut temp =
+        tempfile::NamedTempFile::new_in(path.parent().context("Missing settings folder")?)?;
+    temp.write_all(&serde_json::to_vec_pretty(settings)?)?;
+    temp.as_file().sync_all()?;
+    temp.persist(path)
+        .with_context(|| format!("failed saving settings file {}", path.display()))?;
     Ok(())
 }
